@@ -11,10 +11,19 @@ API REST em Node.js/TypeScript para gerenciar pagamentos via PIX ou cartao de cr
 - Testes rapidos: `npm test` (veja testes de integracao abaixo).
 
 ## Docker
-- Build da imagem: `docker build -t pagamentos-api .`
-- Rodar com variaveis do `.env`: `docker run --rm -p 3000:3000 --env-file .env pagamentos-api`
-- Rodar passando variaveis manualmente: `docker run --rm -p 3000:3000 -e PORT=3000 -e MERCADO_PAGO_ACCESS_TOKEN=seu-token pagamentos-api`
-- Docker Compose: `docker compose up --build`
+### Apenas a API
+1. Copie `.env.example` para `.env` e preencha `MERCADO_PAGO_ACCESS_TOKEN` (ajuste `DATABASE_URL` se for usar um Postgres externo acessivel pelo container, ex.: `host.docker.internal`).
+2. Build da imagem: `docker build -t pagamentos-api .`
+3. Suba a API com o `.env`: `docker run --rm -p 3000:3000 --env-file .env pagamentos-api`  
+   - Manualmente: `docker run --rm -p 3000:3000 -e MERCADO_PAGO_ACCESS_TOKEN=seu-token -e DATABASE_URL=postgresql://... pagamentos-api`
+   - O container aplica `prisma migrate deploy` antes de iniciar (veja `CMD` no Dockerfile).
+
+### API + Postgres (Docker Compose)
+1. Copie `.env.example` para `.env` e preencha `MERCADO_PAGO_ACCESS_TOKEN` (outros campos podem ficar com os valores padrao).
+2. Suba os servicos: `docker compose up --build`
+   - Sobe `db` (Postgres) com usuario/senha `postgres`/`postgres` e volume `db_data`.
+   - A API usa `DATABASE_URL=postgresql://postgres:postgres@db:5432/payments?schema=public` e espera o DB ficar healthy.
+3. Parar os containers: `docker compose down` (adicione `-v` para remover o volume do banco).
 
 ## Endpoints
 - `POST /api/payment` - cria pagamento (`cpf`, `description`, `amount`, `paymentMethod` = `PIX` ou `CREDIT_CARD`). Para cartao retorna `preference.id` e `initPoint`.
